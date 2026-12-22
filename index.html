@@ -11,18 +11,68 @@
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
   #ecran { position: fixed; inset: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; transition: background .6s; }
+  #contenu { display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4vh; transition: transform 1s; }
+  #textes { display: flex; flex-direction: column; align-items: center; }
+  #icone { width: min(42vw, 32vh); height: min(42vw, 32vh); }
+  #icone:empty { display: none; }
+  #icone svg { width: 100%; height: 100%; overflow: visible; }
   #texte { font-weight: 800; letter-spacing: .02em; text-align: center; line-height: 1;
-    font-size: min(22vw, 40vh); transition: transform 1s; }
-  #info { margin-top: 3vh; font-size: min(5vw, 7vh); opacity: .75; text-align: center; }
+    font-size: min(20vw, 14vh); }
+  #texte.long { font-size: min(11vw, 9vh); }
+  #info { margin-top: 2.5vh; font-size: min(5vw, 4vh); opacity: .85; text-align: center; }
   #bas { position: fixed; bottom: 1.5vh; right: 2vw; font-size: 2.5vh; opacity: .35; }
   button { margin-top: 4vh; font-size: 5vh; padding: 2vh 5vw; border: 0; border-radius: 1.5vh;
     background: #fff; color: #000; font-weight: 700; }
+
+  @media (orientation: landscape) {
+    #contenu { flex-direction: row; gap: 6vw; }
+    #textes { align-items: flex-start; }
+    #texte, #info { text-align: left; }
+    #icone { width: min(30vw, 55vh); height: min(30vw, 55vh); }
+    #texte { font-size: min(13vw, 26vh); }
+    #texte.long { font-size: min(7vw, 15vh); }
+    #info { font-size: min(3.2vw, 6vh); }
+  }
+
+  /* Pictogrammes : traits blancs */
+  .p { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+  .pf { fill: #fff; stroke: none; }
+  .anim { transform-box: fill-box; transform-origin: center; }
+
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+  @keyframes trace { from { stroke-dashoffset: 80; } to { stroke-dashoffset: 0; } }
+  @keyframes clignote { 0%,100% { opacity: 1; } 50% { opacity: .15; } }
+  @keyframes sonne { 0%,40%,100% { transform: rotate(0); } 5%,15%,25%,35% { transform: rotate(-14deg); } 10%,20%,30% { transform: rotate(14deg); } }
+  @keyframes onde { 0% { opacity: 0; } 30%,60% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes barre { 0%,100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+  @keyframes retourne { 0%,40% { transform: rotate(0); } 50%,90% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+  @keyframes tourne { to { transform: rotate(360deg); } }
+  @keyframes flotte { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+  .a-pulse { animation: pulse 2.4s ease-in-out infinite; }
+  .a-trace { stroke-dasharray: 80; animation: trace 1.2s ease-out both; }
+  .a-clignote { animation: clignote 1.4s ease-in-out infinite; }
+  .a-sonne { animation: sonne 2.2s ease-in-out infinite; }
+  .a-onde1 { animation: onde 1.6s ease-in-out infinite; }
+  .a-onde2 { animation: onde 1.6s ease-in-out .3s infinite; }
+  .a-onde3 { animation: onde 1.6s ease-in-out .6s infinite; }
+  .a-barre { transform-origin: bottom; animation: barre 1.6s ease-in-out infinite; }
+  .a-retourne { animation: retourne 4s ease-in-out infinite; }
+  .a-flotte { animation: flotte 3.5s ease-in-out infinite; }
+  .aiguille { transform-box: view-box; transform-origin: 50px 50px; animation: tourne 3s linear infinite; }
+  .aiguille-lente { transform-box: view-box; transform-origin: 50px 50px; animation: tourne 36s linear infinite; }
 </style>
 </head>
 <body>
 <div id="ecran">
-  <div id="texte">…</div>
-  <div id="info">Démarrage</div>
+  <div id="contenu">
+    <div id="icone"></div>
+    <div id="textes">
+      <div id="texte">…</div>
+      <div id="info">Démarrage</div>
+    </div>
+  </div>
   <button id="connexion" hidden>Se connecter</button>
 </div>
 <div id="bas"></div>
@@ -38,21 +88,62 @@ const JOURS_BUREAU = [1, 2, 3, 4, 5];               // lundi à vendredi
 
 const SCOPES = ["Presence.Read"];
 
+/* Pictogrammes animés (SVG, 100 x 100) */
+const ICONES = {
+  dispo: `<svg viewBox="0 0 100 100"><circle class="p anim a-pulse" cx="50" cy="50" r="40"/>
+    <path class="p a-trace" d="M30 52 L45 66 L72 38"/></svg>`,
+
+  reunion: `<svg viewBox="0 0 100 100">
+    <circle class="p" cx="36" cy="36" r="11"/><path class="p" d="M16 80 Q16 56 36 56 Q56 56 56 80"/>
+    <circle class="p" cx="68" cy="40" r="9"/><path class="p" d="M62 58 Q68 56 72 56 Q86 58 86 78"/>
+    <circle class="pf a-clignote" cx="86" cy="14" r="7"/></svg>`,
+
+  appel: `<svg viewBox="0 0 100 100"><g class="anim a-sonne">
+    <path class="p" d="M30 18 L42 18 L48 34 L40 41 Q47 56 59 61 L65 53 L81 59 L81 71 Q81 82 70 82 Q28 78 20 31 Q20 18 30 18 Z"/></g>
+    <path class="p a-onde1" d="M64 26 Q74 28 76 38"/><path class="p a-onde2" d="M66 12 Q88 14 90 36"/></svg>`,
+
+  presentation: `<svg viewBox="0 0 100 100"><rect class="p" x="12" y="14" width="76" height="52" rx="4"/>
+    <path class="p" d="M50 66 V84 M36 86 H64"/>
+    <rect class="pf a-barre" x="26" y="34" width="10" height="24" rx="2"/>
+    <rect class="pf a-barre" style="animation-delay:.3s" x="45" y="26" width="10" height="32" rx="2"/>
+    <rect class="pf a-barre" style="animation-delay:.6s" x="64" y="22" width="10" height="36" rx="2"/></svg>`,
+
+  ndp: `<svg viewBox="0 0 100 100"><g class="anim a-pulse"><circle class="p" cx="50" cy="50" r="40"/>
+    <path class="p" style="stroke-width:11" d="M28 50 H72"/></g></svg>`,
+
+  occupe: `<svg viewBox="0 0 100 100"><g class="anim a-retourne">
+    <path class="p" d="M28 12 H72 M28 88 H72 M33 12 Q33 40 50 50 Q67 40 67 12 M33 88 Q33 60 50 50 Q67 60 67 88"/>
+    <path class="pf" d="M40 78 Q50 66 60 78 Z"/></g></svg>`,
+
+  absent: `<svg viewBox="0 0 100 100"><circle class="p" cx="50" cy="50" r="40"/>
+    <path class="p aiguille" d="M50 50 V24"/><path class="p aiguille-lente" d="M50 50 H66"/>
+    <circle class="pf" cx="50" cy="50" r="4"/></svg>`,
+
+  teletravail: `<svg viewBox="0 0 100 100"><path class="p" d="M12 50 L50 18 L88 50 M22 42 V86 H78 V42"/>
+    <path class="p a-onde3" d="M30 60 Q50 44 70 60"/><path class="p a-onde2" d="M37 68 Q50 58 63 68"/>
+    <circle class="pf a-onde1" cx="50" cy="76" r="4.5"/></svg>`,
+
+  horsligne: `<svg viewBox="0 0 100 100"><g class="anim a-flotte">
+    <path class="pf" style="opacity:.9" d="M58 14 A36 36 0 1 0 86 64 A30 30 0 1 1 58 14 Z"/></g></svg>`,
+
+  inconnu: ""
+};
+
 const STATUTS = {
-  Presenting:        { texte: "EN PRÉSENTATION", fond: "#B71C1C" },
-  InAConferenceCall: { texte: "EN RÉUNION",      fond: "#C62828" },
-  InAMeeting:        { texte: "EN RÉUNION",      fond: "#C62828" },
-  InACall:           { texte: "EN APPEL",        fond: "#C62828" },
-  DoNotDisturb:      { texte: "NE PAS DÉRANGER", fond: "#8E0000" },
-  UrgentInterruptionsOnly: { texte: "NE PAS DÉRANGER", fond: "#8E0000" },
-  Busy:              { texte: "OCCUPÉ",          fond: "#D84315" },
-  Available:         { texte: "DISPO",           fond: "#2E7D32" },
-  Away:              { texte: "ABSENT",          fond: "#E09100" },
-  BeRightBack:       { texte: "DE RETOUR VITE",  fond: "#E09100" },
-  OutOfOffice:       { texte: "ABSENT",          fond: "#5D4037" },
-  OffWork:           { texte: "HORS LIGNE",      fond: "#263238" },
-  Offline:           { texte: "HORS LIGNE",      fond: "#263238" },
-  PresenceUnknown:   { texte: "?",               fond: "#263238" }
+  Presenting:        { texte: "EN PRÉSENTATION", fond: "#B71C1C", icone: "presentation" },
+  InAConferenceCall: { texte: "EN RÉUNION",      fond: "#C62828", icone: "reunion" },
+  InAMeeting:        { texte: "EN RÉUNION",      fond: "#C62828", icone: "reunion" },
+  InACall:           { texte: "EN APPEL",        fond: "#C62828", icone: "appel" },
+  DoNotDisturb:      { texte: "NE PAS DÉRANGER", fond: "#8E0000", icone: "ndp" },
+  UrgentInterruptionsOnly: { texte: "NE PAS DÉRANGER", fond: "#8E0000", icone: "ndp" },
+  Busy:              { texte: "OCCUPÉ",          fond: "#D84315", icone: "occupe" },
+  Available:         { texte: "DISPO",           fond: "#2E7D32", icone: "dispo" },
+  Away:              { texte: "ABSENT",          fond: "#E09100", icone: "absent" },
+  BeRightBack:       { texte: "DE RETOUR VITE",  fond: "#E09100", icone: "absent" },
+  OutOfOffice:       { texte: "ABSENT",          fond: "#5D4037", icone: "absent" },
+  OffWork:           { texte: "HORS LIGNE",      fond: "#263238", icone: "horsligne" },
+  Offline:           { texte: "HORS LIGNE",      fond: "#263238", icone: "horsligne" },
+  PresenceUnknown:   { texte: "?",               fond: "#263238", icone: "inconnu" }
 };
 
 // Sous-titre affiché quand tu es en télétravail
@@ -69,6 +160,8 @@ const SOUS_TITRE_DISTANT = {
 };
 
 const ecran = document.getElementById("ecran");
+const contenu = document.getElementById("contenu");
+const icone = document.getElementById("icone");
 const texte = document.getElementById("texte");
 const info = document.getElementById("info");
 const bas = document.getElementById("bas");
@@ -83,11 +176,17 @@ const msalApp = new msal.PublicClientApplication({
   cache: { cacheLocation: "localStorage", storeAuthStateInCookie: true }
 });
 
-function afficher(t, fond, sousTitre) {
-  texte.textContent = t;
+let iconeActuelle = null;
+function afficher(t, fond, sousTitre, nomIcone) {
+  if (texte.textContent !== t) texte.textContent = t;
+  texte.classList.toggle("long", t.length > 8);
   ecran.style.background = fond;
   info.textContent = sousTitre || "";
-  texte.style.fontSize = t.length > 8 ? "min(13vw, 30vh)" : "min(22vw, 40vh)";
+  const n = nomIcone || "";
+  if (n !== iconeActuelle) {           // ne pas relancer l'animation à chaque actualisation
+    icone.innerHTML = ICONES[n] || "";
+    iconeActuelle = n;
+  }
 }
 
 function heureBureau() {
@@ -114,7 +213,7 @@ async function actualiser() {
   bas.textContent = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
   if (!heureBureau()) {
-    afficher("", "#000", "");
+    afficher("", "#000", "", "");
     return;
   }
 
@@ -131,30 +230,30 @@ async function actualiser() {
 
     if (lieu === "remote") {
       // Télétravail : on le dit en grand, et on précise le statut Teams en dessous
-      afficher("TÉLÉTRAVAIL", "#1565C0", SOUS_TITRE_DISTANT[s.texte] || "Joignable sur Teams");
+      afficher("TÉLÉTRAVAIL", "#1565C0", SOUS_TITRE_DISTANT[s.texte] || "Joignable sur Teams", "teletravail");
     } else if (lieu === "timeoff") {
-      afficher("ABSENT", "#5D4037", "Pas au bureau aujourd'hui");
+      afficher("ABSENT", "#5D4037", "Pas au bureau aujourd'hui", "absent");
     } else {
-      afficher(s.texte, s.fond, "");
+      afficher(s.texte, s.fond, "", s.icone);
     }
   } catch (e) {
-    afficher("…", "#263238", "Statut indisponible, nouvel essai dans " + ACTUALISATION_SECONDES + " s");
+    afficher("…", "#263238", "Statut indisponible, nouvel essai dans " + ACTUALISATION_SECONDES + " s", "");
     console.error(e);
   }
 }
 
 function demanderConnexion() {
-  afficher("Statut Teams", "#000", "Connecte-toi une fois avec ton compte Microsoft");
+  afficher("Statut Teams", "#000", "Connecte-toi une fois avec ton compte Microsoft", "");
   boutonConnexion.hidden = false;
 }
 
 boutonConnexion.onclick = () => msalApp.loginRedirect({ scopes: SCOPES });
 
-// Léger décalage du texte chaque minute pour éviter le marquage de l'écran
+// Léger décalage de l'affichage chaque minute pour éviter le marquage de l'écran
 setInterval(() => {
   const x = Math.round((Math.random() - 0.5) * 16);
   const y = Math.round((Math.random() - 0.5) * 16);
-  texte.style.transform = "translate(" + x + "px," + y + "px)";
+  contenu.style.transform = "translate(" + x + "px," + y + "px)";
 }, 60000);
 
 // Garder l'écran allumé (en plus de Fully Kiosk)
@@ -163,7 +262,33 @@ async function garderAllume() {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") garderAllume(); });
 
+/* Mode démo : ?demo=tout fait défiler tous les écrans, ?demo=reunion en affiche un seul.
+   Pas de connexion, pas d'horaires : pratique pour tester ou montrer le rendu. */
+const DEMO = {
+  dispo:        ["DISPO", "#2E7D32", "", "dispo"],
+  reunion:      ["EN RÉUNION", "#C62828", "", "reunion"],
+  appel:        ["EN APPEL", "#C62828", "", "appel"],
+  presentation: ["EN PRÉSENTATION", "#B71C1C", "", "presentation"],
+  ndp:          ["NE PAS DÉRANGER", "#8E0000", "", "ndp"],
+  occupe:       ["OCCUPÉ", "#D84315", "", "occupe"],
+  absent:       ["ABSENT", "#E09100", "", "absent"],
+  teletravail:  ["TÉLÉTRAVAIL", "#1565C0", "Dispo sur Teams", "teletravail"],
+  horsligne:    ["HORS LIGNE", "#263238", "", "horsligne"]
+};
+
+function lancerDemo(mode) {
+  const noms = Object.keys(DEMO);
+  const montrer = n => afficher(...DEMO[n]);
+  if (DEMO[mode]) { montrer(mode); return; }
+  let i = 0;
+  montrer(noms[0]);
+  setInterval(() => { i = (i + 1) % noms.length; montrer(noms[i]); }, 4000);
+}
+
 (async () => {
+  const mode = new URLSearchParams(location.search).get("demo");
+  if (mode) { lancerDemo(mode); return; }
+
   try { await msalApp.handleRedirectPromise(); } catch (e) { console.error(e); }
   boutonConnexion.hidden = msalApp.getAllAccounts().length > 0;
   garderAllume();
