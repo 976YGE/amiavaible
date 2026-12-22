@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Statut Teams</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.39.0/lib/msal-browser.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #ecran { position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; transition: background .6s; }
+  #texte { font-weight: 800; letter-spacing: .02em; text-align: center; line-height: 1;
+    font-size: min(22vw, 40vh); transition: transform 1s; }
+  #info { margin-top: 3vh; font-size: min(5vw, 7vh); opacity: .75; text-align: center; }
+  #bas { position: fixed; bottom: 1.5vh; right: 2vw; font-size: 2.5vh; opacity: .35; }
+  button { margin-top: 4vh; font-size: 5vh; padding: 2vh 5vw; border: 0; border-radius: 1.5vh;
+    background: #fff; color: #000; font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="ecran">
+  <div id="texte">…</div>
+  <div id="info">Démarrage</div>
+  <button id="connexion" hidden>Se connecter</button>
+</div>
+<div id="bas"></div>
+
+<script>
+/* ====== À RENSEIGNER ====== */
+const CLIENT_ID = "COLLE-ICI-L-ID-D-APPLICATION";   // Entra ID > Inscriptions d'applications > ID d'application (client)
+const TENANT_ID = "COLLE-ICI-L-ID-DE-L-ANNUAIRE";   // ID de l'annuaire (locataire)
+const ACTUALISATION_SECONDES = 30;
+const HEURES_BUREAU = { debut: 8, fin: 19 };         // en dehors : écran noir (anti-marquage + batterie)
+const JOURS_BUREAU = [1, 2, 3, 4, 5];               // lundi à vendredi
+/* ========================== */
+
+const SCOPES = ["Presence.Read"];
+
+const STATUTS = {
+  Presenting:        { texte: "EN PRÉSENTATION", fond: "#B71C1C" },
+  InAConferenceCall: { texte: "EN RÉUNION",      fond: "#C62828" },
+  InAMeeting:        { texte: "EN RÉUNION",      fond: "#C62828" },
+  InACall:           { texte: "EN APPEL",        fond: "#C62828" },
+  DoNotDisturb:      { texte: "NE PAS DÉRANGER", fond: "#8E0000" },
+  UrgentInterruptionsOnly: { texte: "NE PAS DÉRANGER", fond: "#8E0000" },
+  Busy:              { texte: "OCCUPÉ",          fond: "#D84315" },
+  Available:         { texte: "DISPO",           fond: "#2E7D32" },
+  Away:              { texte: "ABSENT",          fond: "#E09100" },
+  BeRightBack:       { texte: "DE RETOUR VITE",  fond: "#E09100" },
+  OutOfOffice:       { texte: "ABSENT",          fond: "#5D4037" },
+  OffWork:           { texte: "HORS LIGNE",      fond: "#263238" },
+  Offline:           { texte: "HORS LIGNE",      fond: "#263238" },
+  PresenceUnknown:   { texte: "?",               fond: "#263238" }
+};
+
+// Sous-titre affiché quand tu es en télétravail
+const SOUS_TITRE_DISTANT = {
+  "DISPO": "Dispo sur Teams",
+  "EN RÉUNION": "En réunion en ce moment",
+  "EN APPEL": "En appel en ce moment",
+  "EN PRÉSENTATION": "En présentation en ce moment",
+  "NE PAS DÉRANGER": "Ne pas déranger",
+  "OCCUPÉ": "Occupé sur Teams",
+  "ABSENT": "Absent de son poste",
+  "DE RETOUR VITE": "De retour dans un instant",
+  "HORS LIGNE": "Hors ligne"
+};
+
+const ecran = document.getElementById("ecran");
+const texte = document.getElementById("texte");
+const info = document.getElementById("info");
+const bas = document.getElementById("bas");
+const boutonConnexion = document.getElementById("connexion");
+
+const msalApp = new msal.PublicClientApplication({
+  auth: {
+    clientId: CLIENT_ID,
+    authority: "https://login.microsoftonline.com/" + TENANT_ID,
+    redirectUri: window.location.origin + window.location.pathname
+  },
+  cache: { cacheLocation: "localStorage", storeAuthStateInCookie: true }
+});
+
+function afficher(t, fond, sousTitre) {
+  texte.textContent = t;
+  ecran.style.background = fond;
+  info.textContent = sousTitre || "";
+  texte.style.fontSize = t.length > 8 ? "min(13vw, 30vh)" : "min(22vw, 40vh)";
+}
+
+function heureBureau() {
+  const d = new Date();
+  return JOURS_BUREAU.includes(d.getDay()) && d.getHours() >= HEURES_BUREAU.debut && d.getHours() < HEURES_BUREAU.fin;
+}
+
+async function jeton() {
+  const compte = msalApp.getAllAccounts()[0];
+  if (!compte) return null;
+  try {
+    const r = await msalApp.acquireTokenSilent({ scopes: SCOPES, account: compte });
+    return r.accessToken;
+  } catch (e) {
+    if (e instanceof msal.InteractionRequiredAuthError) {
+      // Session Microsoft encore valide : la redirection revient seule, sans saisie.
+      await msalApp.acquireTokenRedirect({ scopes: SCOPES, account: compte });
+    }
+    throw e;
+  }
+}
+
+async function actualiser() {
+  bas.textContent = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+  if (!heureBureau()) {
+    afficher("", "#000", "");
+    return;
+  }
+
+  try {
+    const t = await jeton();
+    if (!t) { demanderConnexion(); return; }
+    const rep = await fetch("https://graph.microsoft.com/v1.0/me/presence", {
+      headers: { Authorization: "Bearer " + t }
+    });
+    if (!rep.ok) throw new Error("Graph " + rep.status);
+    const p = await rep.json();
+    const s = STATUTS[p.activity] || STATUTS[p.availability] || STATUTS.PresenceUnknown;
+    const lieu = String((p.workLocation && p.workLocation.workLocationType) || "").toLowerCase();
+
+    if (lieu === "remote") {
+      // Télétravail : on le dit en grand, et on précise le statut Teams en dessous
+      afficher("TÉLÉTRAVAIL", "#1565C0", SOUS_TITRE_DISTANT[s.texte] || "Joignable sur Teams");
+    } else if (lieu === "timeoff") {
+      afficher("ABSENT", "#5D4037", "Pas au bureau aujourd'hui");
+    } else {
+      afficher(s.texte, s.fond, "");
+    }
+  } catch (e) {
+    afficher("…", "#263238", "Statut indisponible, nouvel essai dans " + ACTUALISATION_SECONDES + " s");
+    console.error(e);
+  }
+}
+
+function demanderConnexion() {
+  afficher("Statut Teams", "#000", "Connecte-toi une fois avec ton compte Microsoft");
+  boutonConnexion.hidden = false;
+}
+
+boutonConnexion.onclick = () => msalApp.loginRedirect({ scopes: SCOPES });
+
+// Léger décalage du texte chaque minute pour éviter le marquage de l'écran
+setInterval(() => {
+  const x = Math.round((Math.random() - 0.5) * 16);
+  const y = Math.round((Math.random() - 0.5) * 16);
+  texte.style.transform = "translate(" + x + "px," + y + "px)";
+}, 60000);
+
+// Garder l'écran allumé (en plus de Fully Kiosk)
+async function garderAllume() {
+  try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") garderAllume(); });
+
+(async () => {
+  try { await msalApp.handleRedirectPromise(); } catch (e) { console.error(e); }
+  boutonConnexion.hidden = msalApp.getAllAccounts().length > 0;
+  garderAllume();
+  await actualiser();
+  setInterval(actualiser, ACTUALISATION_SECONDES * 1000);
+})();
+</script>
+</body>
+</html>
