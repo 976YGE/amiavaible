@@ -71,10 +71,33 @@
   .m-tibia { transform-origin: 50px 73px; animation: genou 1.2s steps(3) infinite; }
   .m-bras  { transform-origin: 50px 33px; animation: balance 1.2s steps(6) infinite; }
   .m-oppose, .m-oppose .m-tibia { animation-delay: -.6s; }
+
+  /* Écran congé : scène plein écran */
+  #scene { position: fixed; top: 0; right: 0; bottom: 0; left: 0; }
+  #scene:empty { display: none; }
+  #scene svg { display: block; width: 100%; height: 100%; }
+  #contenu { position: relative; }
+  .vacances #contenu { position: absolute; top: 9vh; left: 0; right: 0; }
+  .vacances #texte.long { font-size: 13vw; font-size: min(14vw, 14vh); }
+  .vacances #info { opacity: 1; }
+  @media (orientation: landscape) {
+    .vacances #contenu { left: 6vw; right: auto; top: 13vh; }
+    .vacances #texte.long { font-size: 9.4vw; font-size: min(9.4vw, 22vh); }
+  }
+  @keyframes brise { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg); } }
+  @keyframes vague { 0%,100% { transform: translateX(-14px); } 50% { transform: translateX(14px); } }
+  @keyframes impatiente { 0%,70%,80%,90%,100% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-14px) rotate(-4deg); } 85% { transform: translateY(-10px) rotate(4deg); } }
+  @keyframes plane { 0%,100% { transform: translateY(0); } 50% { transform: translateY(12px); } }
+  .v-palmes { transform-origin: 1210px 420px; animation: brise 5s steps(6) infinite; }
+  .v-vague { animation: vague 6s steps(8) infinite; }
+  .v-vague2 { animation-delay: -3s; }
+  .v-valise { transform-origin: 1105px 905px; animation: impatiente 5s steps(3) infinite; }
+  .v-oiseau { animation: plane 4s steps(5) infinite; }
 </style>
 </head>
 <body>
 <div id="ecran">
+  <div id="scene"></div>
   <div id="contenu">
     <div id="icone"></div>
     <div id="textes">
@@ -97,6 +120,35 @@ const JOURS_BUREAU = [1, 2, 3, 4, 5];               // lundi à vendredi
 /* ========================== */
 
 const SCOPES = ["Presence.Read"];
+
+// Écran affiché quand un message d'absence est actif (prioritaire sur le statut Teams)
+const CONGE = ["EN CONGÉ", "#3A2A6A", "La valise est bouclée, à bientôt !", "conge"];
+
+const SCENE_CONGE = `<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMaxYMax slice">
+    <rect width="1600" height="1000" fill="#3A2A6A"/>
+    <rect y="430" width="1600" height="570" fill="#7D3C7F"/><rect y="540" width="1600" height="460" fill="#C94F6D"/>
+    <rect y="640" width="1600" height="360" fill="#F0835A"/>
+    <circle cx="640" cy="730" r="135" fill="#FFD47E"/>
+    <g class="v-oiseau" fill="none" stroke="#2A1D4F" stroke-width="7" stroke-linecap="round">
+      <path d="M330 600 Q355 575 380 600 Q405 575 430 600"/><path d="M455 555 Q473 537 491 555 Q509 537 527 555"/></g>
+    <rect y="730" width="1600" height="270" fill="#1F4E8C"/>
+    <g fill="none" stroke="#FFD47E" stroke-width="9" stroke-linecap="round" class="v-vague"><path d="M545 768 H735 M585 806 H700"/></g>
+    <g fill="none" stroke="#5C8FC7" stroke-width="7" stroke-linecap="round">
+      <path class="v-vague" d="M90 800 q30 -18 60 0 t60 0 t60 0 M860 790 q30 -18 60 0 t60 0"/>
+      <path class="v-vague v-vague2" d="M330 890 q30 -18 60 0 t60 0 t60 0 M60 950 q30 -18 60 0 t60 0"/></g>
+    <ellipse cx="1290" cy="1010" rx="560" ry="150" fill="#F4CE93"/>
+    <path d="M1275 890 Q1195 660 1210 420" fill="none" stroke="#6B4027" stroke-width="34" stroke-linecap="round"/>
+    <g class="v-palmes"><g fill="#0E6B52" stroke="#0A4B3B" stroke-width="5" stroke-linejoin="round"><path d="M1210 420 Q1090 330 960 420 Q1090 385 1210 420Z"/><path d="M1210 420 Q1060 390 985 545 Q1090 440 1210 420Z"/><path d="M1210 420 Q1130 260 1010 270 Q1130 310 1210 420Z"/><path d="M1210 420 Q1250 270 1370 250 Q1290 320 1210 420Z"/><path d="M1210 420 Q1340 330 1465 400 Q1330 375 1210 420Z"/><path d="M1210 420 Q1360 400 1440 540 Q1330 440 1210 420Z"/></g>
+      <circle cx="1192" cy="438" r="17" fill="#4A2B1A"/><circle cx="1228" cy="442" r="17" fill="#4A2B1A"/></g>
+    <g class="v-valise">
+      <path d="M1065 770 V735 Q1065 720 1080 720 H1130 Q1145 720 1145 735 V770" fill="none" stroke="#2A1D4F" stroke-width="13"/>
+      <rect x="1000" y="768" width="210" height="137" rx="20" fill="#19A7A0"/>
+      <path d="M1036 768 V905 M1174 768 V905" stroke="#0E7772" stroke-width="13"/>
+      <path d="M1048 806 H1162" stroke="#1B1433" stroke-width="8"/>
+      <path d="M1048 806 H1099 V822 Q1097 840 1074 840 Q1050 840 1048 822Z M1111 806 H1162 V822 Q1160 840 1136 840 Q1113 840 1111 822Z" fill="#1B1433"/>
+      <path d="M1078 862 Q1105 886 1132 862" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="1035" cy="910" r="11" fill="#1B1433"/><circle cx="1175" cy="910" r="11" fill="#1B1433"/></g>
+  </svg>`;
 
 /* Pictogrammes animés (SVG, 100 x 100) */
 const ICONES = {
@@ -176,6 +228,7 @@ const SOUS_TITRE_DISTANT = {
 const ecran = document.getElementById("ecran");
 const contenu = document.getElementById("contenu");
 const icone = document.getElementById("icone");
+const scene = document.getElementById("scene");
 const texte = document.getElementById("texte");
 const info = document.getElementById("info");
 const bas = document.getElementById("bas");
@@ -199,6 +252,8 @@ function afficher(t, fond, sousTitre, nomIcone) {
   const n = nomIcone || "";
   if (n !== iconeActuelle) {           // ne pas relancer l'animation à chaque actualisation
     icone.innerHTML = ICONES[n] || "";
+    scene.innerHTML = n === "conge" ? SCENE_CONGE : "";
+    ecran.classList.toggle("vacances", n === "conge");
     iconeActuelle = n;
   }
 }
@@ -254,14 +309,15 @@ async function actualiser() {
     if (!rep.ok) throw new Error("Graph " + rep.status);
     const p = await rep.json();
     const s = STATUTS[p.activity] || STATUTS[p.availability] || STATUTS.PresenceUnknown;
-    const courte = absenceCourte(s === STATUTS.Away);
+    const enConge = !!(p.outOfOfficeSettings && p.outOfOfficeSettings.isOutOfOffice) || p.activity === "OutOfOffice";
+    const courte = absenceCourte(s === STATUTS.Away && !enConge);
     const lieu = String((p.workLocation && p.workLocation.workLocationType) || "").toLowerCase();
 
-    if (lieu === "remote") {
+    if (enConge || lieu === "timeoff") {
+      afficher(...CONGE);
+    } else if (lieu === "remote") {
       // Télétravail : on le dit en grand, et on précise le statut Teams en dessous
       afficher("TÉLÉTRAVAIL", "#1565C0", SOUS_TITRE_DISTANT[s.texte] || "Joignable sur Teams", "teletravail");
-    } else if (lieu === "timeoff") {
-      afficher("ABSENT", "#5D4037", "Pas au bureau aujourd'hui", "absent");
     } else {
       afficher(s.texte, s.fond, s === STATUTS.Away && !courte ? "" : s.info, s.icone);
     }
@@ -302,6 +358,7 @@ const DEMO = {
   occupe:       ["OCCUPÉ", "#D84315", "", "occupe"],
   absent:       ["ABSENT", "#E09100", "De retour dans quelques minutes", "absent"],
   teletravail:  ["TÉLÉTRAVAIL", "#1565C0", "Dispo sur Teams", "teletravail"],
+  conge:        CONGE,
   horsligne:    ["HORS LIGNE", "#263238", "", "horsligne"]
 };
 
