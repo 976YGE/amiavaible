@@ -151,7 +151,7 @@ const STATUTS = {
   UrgentInterruptionsOnly: { texte: "NE PAS DÉRANGER", fond: "#8E0000", icone: "ndp" },
   Busy:              { texte: "OCCUPÉ",          fond: "#D84315", icone: "occupe" },
   Available:         { texte: "DISPO",           fond: "#2E7D32", icone: "dispo" },
-  Away:              { texte: "ABSENT",          fond: "#E09100", icone: "absent" },
+  Away:              { texte: "ABSENT",          fond: "#E09100", icone: "absent", info: "De retour dans quelques minutes" },
   BeRightBack:       { texte: "DE RETOUR VITE",  fond: "#E09100", icone: "absent" },
   OutOfOffice:       { texte: "ABSENT",          fond: "#5D4037", icone: "absent" },
   OffWork:           { texte: "HORS LIGNE",      fond: "#263238", icone: "horsligne" },
@@ -247,7 +247,7 @@ async function actualiser() {
     } else if (lieu === "timeoff") {
       afficher("ABSENT", "#5D4037", "Pas au bureau aujourd'hui", "absent");
     } else {
-      afficher(s.texte, s.fond, "", s.icone);
+      afficher(s.texte, s.fond, s.info, s.icone);
     }
   } catch (e) {
     afficher("…", "#263238", "Statut indisponible, nouvel essai dans " + ACTUALISATION_SECONDES + " s", "");
@@ -284,7 +284,7 @@ const DEMO = {
   presentation: ["EN PRÉSENTATION", "#B71C1C", "", "presentation"],
   ndp:          ["NE PAS DÉRANGER", "#8E0000", "", "ndp"],
   occupe:       ["OCCUPÉ", "#D84315", "", "occupe"],
-  absent:       ["ABSENT", "#E09100", "", "absent"],
+  absent:       ["ABSENT", "#E09100", "De retour dans quelques minutes", "absent"],
   teletravail:  ["TÉLÉTRAVAIL", "#1565C0", "Dispo sur Teams", "teletravail"],
   horsligne:    ["HORS LIGNE", "#263238", "", "horsligne"]
 };
