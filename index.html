@@ -51,7 +51,7 @@
   @keyframes tourne { to { transform: rotate(360deg); } }
   @keyframes flotte { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
   @keyframes balance { 0%,100% { transform: rotate(28deg); } 50% { transform: rotate(-28deg); } }
-  @keyframes genou { 0%,50%,100% { transform: rotate(0); } 75% { transform: rotate(45deg); } }
+  @keyframes genou { 0%,50%,100% { transform: rotate(0); } 25% { transform: rotate(45deg); } }
   @keyframes pas { 0%,50%,100% { transform: translateY(2px); } 25%,75% { transform: translateY(-1px); } }
 
   .a-pulse { animation: pulse 3s steps(5) infinite; }
@@ -150,7 +150,7 @@ const STATUTS = {
   DoNotDisturb:      { texte: "NE PAS DÉRANGER", fond: "#8E0000", icone: "ndp" },
   UrgentInterruptionsOnly: { texte: "NE PAS DÉRANGER", fond: "#8E0000", icone: "ndp" },
   Busy:              { texte: "OCCUPÉ",          fond: "#D84315", icone: "occupe" },
-  Available:         { texte: "DISPO",           fond: "#2E7D32", icone: "dispo", info: "Vous pouvez me déranger" },
+  Available:         { texte: "DISPO",           fond: "#2E7D32", icone: "dispo" },
   Away:              { texte: "ABSENT",          fond: "#E09100", icone: "absent" },
   BeRightBack:       { texte: "DE RETOUR VITE",  fond: "#E09100", icone: "absent" },
   OutOfOffice:       { texte: "ABSENT",          fond: "#5D4037", icone: "absent" },
@@ -247,7 +247,7 @@ async function actualiser() {
     } else if (lieu === "timeoff") {
       afficher("ABSENT", "#5D4037", "Pas au bureau aujourd'hui", "absent");
     } else {
-      afficher(s.texte, s.fond, s.info, s.icone);
+      afficher(s.texte, s.fond, "", s.icone);
     }
   } catch (e) {
     afficher("…", "#263238", "Statut indisponible, nouvel essai dans " + ACTUALISATION_SECONDES + " s", "");
@@ -278,7 +278,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 /* Mode démo : ?demo=tout fait défiler tous les écrans, ?demo=reunion en affiche un seul.
    Pas de connexion, pas d'horaires : pratique pour tester ou montrer le rendu. */
 const DEMO = {
-  dispo:        ["DISPO", "#2E7D32", "Vous pouvez me déranger", "dispo"],
+  dispo:        ["DISPO", "#2E7D32", "", "dispo"],
   reunion:      ["EN RÉUNION", "#C62828", "", "reunion"],
   appel:        ["EN APPEL", "#C62828", "", "appel"],
   presentation: ["EN PRÉSENTATION", "#B71C1C", "", "presentation"],
